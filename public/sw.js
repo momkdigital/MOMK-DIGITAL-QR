@@ -1,10 +1,11 @@
 // Restro Desk Service Worker: caches ONLY app shell files, NEVER restaurant data or API responses.
-const CACHE_NAME = 'restro-desk-shell-v1';
+const BASE_PATH = new URL(self.registration.scope).pathname;
+const CACHE_NAME = 'restro-desk-shell-v2';
 const SHELL_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
+  BASE_PATH,
+  `${BASE_PATH}index.html`,
+  `${BASE_PATH}manifest.webmanifest`,
+  `${BASE_PATH}icon.svg`,
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,13 +28,13 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never cache Firebase/Firestore, Google APIs, external origins, or menu.json snapshots
+  // Never cache Firebase/Firestore, Google APIs, external origins, or menu.json snapshots.
   if (url.origin !== self.location.origin) return;
-  if (url.pathname === '/menu.json' || url.pathname.startsWith('/api/')) return;
+  if (url.pathname === `${BASE_PATH}menu.json` || url.pathname.startsWith(`${BASE_PATH}api/`)) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('/index.html'))
+      fetch(req).catch(() => caches.match(`${BASE_PATH}index.html`))
     );
     return;
   }
@@ -42,7 +43,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((response) => {
-        if (response && response.ok && (url.pathname.startsWith('/assets/') || SHELL_ASSETS.includes(url.pathname))) {
+        if (response && response.ok && (url.pathname.startsWith(`${BASE_PATH}assets/`) || SHELL_ASSETS.includes(url.pathname))) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
