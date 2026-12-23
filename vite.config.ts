@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project from /MOMK-DIGITAL-QR/.
+    base: '/MOMK-DIGITAL-QR/',
     plugins: [
       react(),
       tailwindcss(),
