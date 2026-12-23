@@ -1,0 +1,301 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    function isDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isMonthKey(val) {
+      return val is string && val.size() == 7 && val.matches('^\\d{4}-\\d{2}$');
+    }
+
+    // ---------- Entity Validators ----------
+    function isValidRestaurant(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'name', 'gstRate', 'paidLeavePerMonth', 'tables', 'nextKotNo', 'nextBillNo', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'address', 'gstin', 'gstRate', 'ownerWhatsapp', 'paidLeavePerMonth', 'tables', 'nextKotNo', 'nextBillNo', 'publicMenuPublished', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('address' in data) || (data.address is string && data.address.size() <= 220))
+        && (!('gstin' in data) || (data.gstin is string && data.gstin.size() <= 20))
+        && (data.gstRate in [0, 5, 12, 18])
+        && (!('ownerWhatsapp' in data) || (data.ownerWhatsapp is string && data.ownerWhatsapp.size() <= 20))
+        && data.paidLeavePerMonth is number && data.paidLeavePerMonth >= 0 && data.paidLeavePerMonth <= 15
+        && data.tables is list && data.tables.size() >= 1 && data.tables.size() <= 60 && data.tables[0] is string
+        && data.nextKotNo is number && data.nextKotNo >= 1 && data.nextKotNo <= 9999999
+        && data.nextBillNo is number && data.nextBillNo >= 1 && data.nextBillNo <= 9999999
+        && (!('publicMenuPublished' in data) || data.publicMenuPublished is bool)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidKot(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'kotNo', 'table', 'isTakeaway', 'status', 'items', 'subtotal', 'createdAtMs', 'dateKey', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'kotNo', 'table', 'isTakeaway', 'status', 'items', 'subtotal', 'createdAtMs', 'readyAtMs', 'billId', 'dateKey', 'updatedAt'])
+        && data.kotNo is number && data.kotNo >= 1 && data.kotNo <= 9999999
+        && data.table is string && data.table.size() >= 1 && data.table.size() <= 40
+        && data.isTakeaway is bool
+        && data.status in ['pending', 'ready', 'billed']
+        && data.items is list && data.items.size() > 0 && data.items.size() <= 40 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 10000000
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && (!('readyAtMs' in data) || (data.readyAtMs is number && data.readyAtMs >= 0))
+        && (!('billId' in data) || (data.billId is string && data.billId.size() <= 128))
+        && isDateKey(data.dateKey)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBill(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'billNo', 'table', 'isTakeaway', 'items', 'subtotal', 'discountPct', 'discountAmt', 'taxableAmt', 'gstRate', 'cgst', 'sgst', 'total', 'paymentMode', 'dateKey', 'hour', 'createdAtMs', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'billNo', 'table', 'isTakeaway', 'items', 'subtotal', 'discountPct', 'discountAmt', 'taxableAmt', 'gstRate', 'cgst', 'sgst', 'total', 'paymentMode', 'dateKey', 'hour', 'createdAtMs', 'updatedAt'])
+        && data.billNo is number && data.billNo >= 1 && data.billNo <= 9999999
+        && data.table is string && data.table.size() >= 1 && data.table.size() <= 40
+        && data.isTakeaway is bool
+        && data.items is list && data.items.size() > 0 && data.items.size() <= 60 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 10000000
+        && data.discountPct is number && data.discountPct >= 0 && data.discountPct <= 100
+        && data.discountAmt is number && data.discountAmt >= 0 && data.discountAmt <= 10000000
+        && data.taxableAmt is number && data.taxableAmt >= 0 && data.taxableAmt <= 10000000
+        && data.gstRate in [0, 5, 12, 18]
+        && data.cgst is number && data.cgst >= 0 && data.cgst <= 5000000
+        && data.sgst is number && data.sgst >= 0 && data.sgst <= 5000000
+        && data.total is number && data.total >= 0 && data.total <= 20000000
+        && data.paymentMode in ['UPI', 'Cash', 'Card']
+        && isDateKey(data.dateKey)
+        && data.hour is number && data.hour >= 0 && data.hour <= 23
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.updatedAt == request.time;
+    }
+
+    function isValidIngredient(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'name', 'unit', 'stock', 'minStock', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'unit', 'stock', 'minStock', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.unit in ['kg', 'g', 'L', 'ml', 'pc']
+        && data.stock is number && data.stock >= 0 && data.stock <= 10000000
+        && data.minStock is number && data.minStock >= 0 && data.minStock <= 10000000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUsageLog(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'ingredientId', 'dateKey', 'amountBase', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'ingredientId', 'dateKey', 'amountBase', 'updatedAt'])
+        && isValidId(data.ingredientId)
+        && isDateKey(data.dateKey)
+        && data.amountBase is number && data.amountBase >= 0 && data.amountBase <= 100000000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDish(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'name', 'price', 'category', 'available', 'recipe', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'price', 'category', 'available', 'imageKey', 'recipe', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.price is number && data.price >= 0 && data.price <= 1000000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && data.available is bool
+        && (!('imageKey' in data) || (data.imageKey is string && data.imageKey.size() <= 60))
+        && data.recipe is list && data.recipe.size() <= 30 && (data.recipe.size() == 0 || data.recipe[0] is map)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStaff(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'name', 'role', 'monthlySalary', 'whatsapp', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'role', 'monthlySalary', 'whatsapp', 'active', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.role in ['Chef', 'Helper', 'Waiter', 'Cashier', 'Cleaner', 'Manager', 'Delivery']
+        && data.monthlySalary is number && data.monthlySalary >= 0 && data.monthlySalary <= 10000000
+        && data.whatsapp is string && data.whatsapp.size() <= 20
+        && data.active is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAttendance(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'staffId', 'dateKey', 'monthKey', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'staffId', 'dateKey', 'monthKey', 'status', 'updatedAt'])
+        && isValidId(data.staffId)
+        && isDateKey(data.dateKey)
+        && isMonthKey(data.monthKey)
+        && data.status in ['present', 'half', 'absent', 'leave']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLeave(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'dateKey', 'staffId', 'staffName', 'coverName', 'reason', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'dateKey', 'staffId', 'staffName', 'coverName', 'reason', 'updatedAt'])
+        && isDateKey(data.dateKey)
+        && isValidId(data.staffId)
+        && data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 80
+        && data.coverName is string && data.coverName.size() <= 80
+        && data.reason is string && data.reason.size() <= 160
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdvance(data, ownerId) {
+      return data.ownerId == ownerId
+        && data.keys().hasAll(['ownerId', 'staffId', 'monthKey', 'amount', 'dateKey', 'note', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'staffId', 'monthKey', 'amount', 'dateKey', 'note', 'updatedAt'])
+        && isValidId(data.staffId)
+        && isMonthKey(data.monthKey)
+        && data.amount is number && data.amount > 0 && data.amount <= 10000000
+        && isDateKey(data.dateKey)
+        && data.note is string && data.note.size() <= 120
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPublicMenu(data) {
+      return data.keys().hasAll(['restaurantName', 'whatsapp', 'dishes', 'updatedAt'])
+        && data.keys().hasOnly(['restaurantName', 'whatsapp', 'dishes', 'updatedAt'])
+        && data.restaurantName is string && data.restaurantName.size() >= 1 && data.restaurantName.size() <= 80
+        && data.whatsapp is string && data.whatsapp.size() <= 20
+        && data.dishes is list && data.dishes.size() <= 200 && (data.dishes.size() == 0 || data.dishes[0] is map)
+        && data.updatedAt == request.time;
+    }
+
+    // ---------- Private Restaurant Workspace (Owner-Only) ----------
+    match /restaurants/{ownerId} {
+      allow get: if isValidId(ownerId) && isOwner(ownerId);
+      allow list: if false;
+      allow create: if isValidId(ownerId) && isOwner(ownerId) && isValidRestaurant(incoming(), ownerId);
+      allow update: if isValidId(ownerId) && isOwner(ownerId) && isValidRestaurant(incoming(), ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'gstin', 'gstRate', 'ownerWhatsapp', 'paidLeavePerMonth', 'tables', 'nextKotNo', 'nextBillNo', 'publicMenuPublished', 'updatedAt']);
+      allow delete: if isValidId(ownerId) && isOwner(ownerId);
+
+      match /kots/{kotId} {
+        allow get: if isValidId(ownerId) && isValidId(kotId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(kotId) && isOwner(ownerId) && isValidKot(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(kotId) && isOwner(ownerId) && isValidKot(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'readyAtMs', 'billId', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(kotId) && isOwner(ownerId);
+      }
+
+      match /bills/{billId} {
+        allow get: if isValidId(ownerId) && isValidId(billId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(billId) && isOwner(ownerId) && isValidBill(incoming(), ownerId);
+        allow update: if false;
+        allow delete: if isValidId(ownerId) && isValidId(billId) && isOwner(ownerId);
+      }
+
+      match /ingredients/{ingredientId} {
+        allow get: if isValidId(ownerId) && isValidId(ingredientId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(ingredientId) && isOwner(ownerId) && isValidIngredient(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(ingredientId) && isOwner(ownerId) && isValidIngredient(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'unit', 'stock', 'minStock', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(ingredientId) && isOwner(ownerId);
+      }
+
+      match /usageLogs/{usageId} {
+        allow get: if isValidId(ownerId) && isValidId(usageId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(usageId) && isOwner(ownerId) && isValidUsageLog(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(usageId) && isOwner(ownerId) && isValidUsageLog(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['amountBase', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(usageId) && isOwner(ownerId);
+      }
+
+      match /dishes/{dishId} {
+        allow get: if isValidId(ownerId) && isValidId(dishId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(dishId) && isOwner(ownerId) && isValidDish(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(dishId) && isOwner(ownerId) && isValidDish(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'category', 'available', 'imageKey', 'recipe', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(dishId) && isOwner(ownerId);
+      }
+
+      match /staff/{staffId} {
+        allow get: if isValidId(ownerId) && isValidId(staffId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(staffId) && isOwner(ownerId) && isValidStaff(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(staffId) && isOwner(ownerId) && isValidStaff(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'monthlySalary', 'whatsapp', 'active', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(staffId) && isOwner(ownerId);
+      }
+
+      match /attendance/{attId} {
+        allow get: if isValidId(ownerId) && isValidId(attId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(attId) && isOwner(ownerId) && isValidAttendance(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(attId) && isOwner(ownerId) && isValidAttendance(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(attId) && isOwner(ownerId);
+      }
+
+      match /leaves/{leaveId} {
+        allow get: if isValidId(ownerId) && isValidId(leaveId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(leaveId) && isOwner(ownerId) && isValidLeave(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(leaveId) && isOwner(ownerId) && isValidLeave(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['coverName', 'reason', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(leaveId) && isOwner(ownerId);
+      }
+
+      match /advances/{advanceId} {
+        allow get: if isValidId(ownerId) && isValidId(advanceId) && isOwner(ownerId);
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(ownerId) && isValidId(advanceId) && isOwner(ownerId) && isValidAdvance(incoming(), ownerId);
+        allow update: if isValidId(ownerId) && isValidId(advanceId) && isOwner(ownerId) && isValidAdvance(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'dateKey', 'note', 'updatedAt']);
+        allow delete: if isValidId(ownerId) && isValidId(advanceId) && isOwner(ownerId);
+      }
+    }
+
+    // ---------- Strictly Isolated Public Guest QR Menu ----------
+    match /publicMenus/{menuId} {
+      allow get: if isValidId(menuId);
+      allow list: if false;
+      allow create: if isValidId(menuId) && isOwner(menuId) && isValidPublicMenu(incoming());
+      allow update: if isValidId(menuId) && isOwner(menuId) && isValidPublicMenu(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['restaurantName', 'whatsapp', 'dishes', 'updatedAt']);
+      allow delete: if isValidId(menuId) && isOwner(menuId);
+    }
+  }
+}

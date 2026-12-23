@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Restaurant profile, GST settings, table layout, and counters.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 220 },
+        "gstin": { "type": "string", "maxLength": 20 },
+        "gstRate": { "type": "number", "enum": [0, 5, 12, 18] },
+        "ownerWhatsapp": { "type": "string", "maxLength": 20 },
+        "paidLeavePerMonth": { "type": "number" },
+        "tables": { "type": "array" },
+        "nextKotNo": { "type": "number" },
+        "nextBillNo": { "type": "number" },
+        "publicMenuPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "gstRate", "paidLeavePerMonth", "tables", "nextKotNo", "nextBillNo", "updatedAt"]
+    },
+    "Kot": {
+      "title": "Kitchen Order Ticket",
+      "description": "Active or settled KOT sent from a table or takeaway.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kotNo": { "type": "number" },
+        "table": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "isTakeaway": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "ready", "billed"] },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "readyAtMs": { "type": "number" },
+        "billId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kotNo", "table", "isTakeaway", "status", "items", "subtotal", "createdAtMs", "dateKey", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Settled GST bill with tax breakdown and payment mode.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "billNo": { "type": "number" },
+        "table": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "isTakeaway": { "type": "boolean" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountPct": { "type": "number" },
+        "discountAmt": { "type": "number" },
+        "taxableAmt": { "type": "number" },
+        "gstRate": { "type": "number", "enum": [0, 5, 12, 18] },
+        "cgst": { "type": "number" },
+        "sgst": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["UPI", "Cash", "Card"] },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "hour": { "type": "number" },
+        "createdAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "billNo", "table", "isTakeaway", "items", "subtotal", "discountPct", "discountAmt", "taxableAmt", "gstRate", "cgst", "sgst", "total", "paymentMode", "dateKey", "hour", "createdAtMs", "updatedAt"]
+    },
+    "Ingredient": {
+      "title": "Ingredient",
+      "description": "Raw kitchen ingredient tracked with minimum threshold.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "unit": { "type": "string", "enum": ["kg", "g", "L", "ml", "pc"] },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "unit", "stock", "minStock", "updatedAt"]
+    },
+    "UsageLog": {
+      "title": "UsageLog",
+      "description": "Daily ingredient consumption in base units (g, ml, pc).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ingredientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "amountBase": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ingredientId", "dateKey", "amountBase", "updatedAt"]
+    },
+    "Dish": {
+      "title": "Dish",
+      "description": "Menu item with price, category, availability, and recipe ingredients.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "price": { "type": "number" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "available": { "type": "boolean" },
+        "imageKey": { "type": "string", "maxLength": 60 },
+        "recipe": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "price", "category", "available", "recipe", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Private employee profile with role, salary, and WhatsApp number.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["Chef", "Helper", "Waiter", "Cashier", "Cleaner", "Manager", "Delivery"] },
+        "monthlySalary": { "type": "number" },
+        "whatsapp": { "type": "string", "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "role", "monthlySalary", "whatsapp", "active", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance status for a staff member.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "monthKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["present", "half", "absent", "leave"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "staffId", "dateKey", "monthKey", "status", "updatedAt"]
+    },
+    "LeaveEntry": {
+      "title": "LeaveEntry",
+      "description": "Scheduled leave entry with cover staff and reason.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "staffId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "coverName": { "type": "string", "maxLength": 80 },
+        "reason": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "staffId", "staffName", "coverName", "reason", "updatedAt"]
+    },
+    "SalaryAdvance": {
+      "title": "SalaryAdvance",
+      "description": "Salary advance deducted from monthly net pay.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "monthKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+        "amount": { "type": "number" },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "note": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "staffId", "monthKey", "amount", "dateKey", "note", "updatedAt"]
+    },
+    "PublicMenu": {
+      "title": "PublicMenu",
+      "description": "Strictly sanitized public guest menu served for table QR codes. Zero private data.",
+      "type": "object",
+      "properties": {
+        "restaurantName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "whatsapp": { "type": "string", "maxLength": 20 },
+        "dishes": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["restaurantName", "whatsapp", "dishes", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/restaurants/{ownerId}": {
+      "schema": { "$ref": "Restaurant" },
+      "description": "Private owner restaurant profile, settings, and counters."
+    },
+    "/restaurants/{ownerId}/kots/{kotId}": {
+      "schema": { "$ref": "Kot" },
+      "description": "Kitchen order tickets owned by the restaurant."
+    },
+    "/restaurants/{ownerId}/bills/{billId}": {
+      "schema": { "$ref": "Bill" },
+      "description": "Settled GST bills owned by the restaurant."
+    },
+    "/restaurants/{ownerId}/ingredients/{ingredientId}": {
+      "schema": { "$ref": "Ingredient" },
+      "description": "Inventory ingredients with thresholds."
+    },
+    "/restaurants/{ownerId}/usageLogs/{usageId}": {
+      "schema": { "$ref": "UsageLog" },
+      "description": "Daily ingredient consumption logs."
+    },
+    "/restaurants/{ownerId}/dishes/{dishId}": {
+      "schema": { "$ref": "Dish" },
+      "description": "Menu dishes and recipes."
+    },
+    "/restaurants/{ownerId}/staff/{staffId}": {
+      "schema": { "$ref": "StaffMember" },
+      "description": "Private staff directory with salary and phone."
+    },
+    "/restaurants/{ownerId}/attendance/{attId}": {
+      "schema": { "$ref": "AttendanceRecord" },
+      "description": "Daily attendance statuses."
+    },
+    "/restaurants/{ownerId}/leaves/{leaveId}": {
+      "schema": { "$ref": "LeaveEntry" },
+      "description": "Scheduled leave entries."
+    },
+    "/restaurants/{ownerId}/advances/{advanceId}": {
+      "schema": { "$ref": "SalaryAdvance" },
+      "description": "Monthly salary advances."
+    },
+    "/publicMenus/{menuId}": {
+      "schema": { "$ref": "PublicMenu" },
+      "description": "Public sanitized menu readable by single-doc get for QR guests; writable only by matching ownerId."
+    }
+  }
+}

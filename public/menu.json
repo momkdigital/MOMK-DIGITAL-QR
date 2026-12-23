@@ -1,0 +1,12 @@
+{
+  "restaurantName": "Spice Courtyard Kitchen",
+  "whatsapp": "919876543210",
+  "dishes": [
+    { "id": "d1", "name": "Butter Chicken", "price": 340, "category": "Mains", "imageKey": "butter-chicken" },
+    { "id": "d2", "name": "Paneer Tikka", "price": 260, "category": "Starters", "imageKey": "paneer-tikka" },
+    { "id": "d3", "name": "Hyderabadi Dum Biryani", "price": 320, "category": "Biryani", "imageKey": "biryani" },
+    { "id": "d4", "name": "Garlic Butter Naan", "price": 75, "category": "Breads" },
+    { "id": "d5", "name": "Dal Makhani", "price": 240, "category": "Mains" },
+    { "id": "d6", "name": "Masala Chai", "price": 60, "category": "Beverages" }
+  ]
+}

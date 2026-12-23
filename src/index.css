@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-obsidian: #090b0e;
+  --color-lime-accent: #a3e635;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #090b0e;
+    color: #f4f4f5;
+    font-family: var(--font-sans);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #a3e635;
+    outline-offset: 2px;
+  }
+}
+
+.aurora-canvas {
+  position: relative;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 60% 45% at 10% -5%, rgba(163, 230, 53, 0.10), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 92% 8%, rgba(139, 92, 246, 0.09), transparent 58%),
+    radial-gradient(ellipse 50% 45% at 50% 100%, rgba(20, 184, 166, 0.08), transparent 60%),
+    #090b0e;
+}
+
+.glass-surface {
+  background: rgba(255, 255, 255, 0.042);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+}
+
+.glass-surface-strong {
+  background: rgba(14, 17, 22, 0.86);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.table-tilt {
+  transform-style: preserve-3d;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, background-color 180ms ease;
+}
+
+.table-tilt:hover {
+  transform: perspective(700px) rotateX(2.5deg) rotateY(-2.5deg) translateY(-2px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .table-tilt:hover {
+    transform: none;
+  }
+}
+
+/* Dedicated 72mm Thermal Receipt & QR Sheet Print Styles */
+@media print {
+  @page {
+    margin: 4mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-receipt {
+    display: block !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    margin: 0 auto !important;
+    padding: 3mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: "JetBrains Mono", monospace !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .print-qr-sheet {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10mm !important;
+    padding: 6mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-qr-card {
+    border: 1px solid #000000 !important;
+    padding: 6mm !important;
+    text-align: center !important;
+    break-inside: avoid !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

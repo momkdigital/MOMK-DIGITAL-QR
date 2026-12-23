@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Restro Desk",
+  "short_name": "RestroDesk",
+  "description": "Restaurant operations desk: live tables, kitchen KOTs, recipe stock alerts, staff leave & payroll over WhatsApp, GST billing, night reports, and isolated QR menus.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090B0E",
+  "theme_color": "#090B0E",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

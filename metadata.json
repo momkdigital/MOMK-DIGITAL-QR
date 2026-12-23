@@ -1,0 +1,6 @@
+{
+  "name": "Restro Desk",
+  "description": "Restaurant operations desk with live tables, kitchen display tickets, recipe-based stock tracking, staff attendance & WhatsApp payroll, GST billing, night reports, and strictly isolated table QR menus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
